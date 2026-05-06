@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medical Diagnostic System — Architecture Diagrams</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 2rem;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0c4a6e;
+      margin-bottom: 0.4rem;
+    }
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 2.5rem;
+    }
+    .diagram-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .diagram-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .diagram-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.7rem;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 8px;
+      border-radius: 50px;
+      font-weight: 600;
+      border: 1px solid #bae6fd;
+    }
+    .btn-group { display: flex; gap: 0.5rem; }
+    .btn {
+      padding: 0.4rem 0.9rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-svg  { background: #0284c7; color: #fff; }
+    .btn-png  { background: #0369a1; color: #fff; }
+    .btn-pdf  { background: #7c3aed; color: #fff; }
+    .mermaid-wrap {
+      overflow-x: auto;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      padding: 1rem;
+      text-align: center;
+    }
+    .mermaid { display: inline-block; }
+    footer {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🏥 Intelligent Multimodal Medical Diagnostic System</h1>
+<p class="subtitle">Technical Architecture Diagrams — Intel Corporation · 2025</p>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Diagram 1 — System Overview
+═══════════════════════════════════════════════════════════════ -->
+<div class="diagram-card" id="card-1">
+  <div class="diagram-header">
+    <div class="diagram-title">
+      🗺️ Diagram 1 — System Overview
+      <span class="badge">Architecture</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-svg" onclick="downloadSVG('diagram-1','system-overview')">⬇ SVG</button>
+      <button class="btn btn-png" onclick="downloadPNG('diagram-1','system-overview')">⬇ PNG</button>
+    </div>
+  </div>
+  <div class="mermaid-wrap">
+    <div class="mermaid" id="diagram-1">
+graph TB
+    User["👤 User / Browser"]
+
+    User -->|HTTP :8200| NGINX
+
+    subgraph INFRA["Infrastructure"]
+        NGINX["Nginx\nReverse Proxy\n:8200"]
+    end
+
+    NGINX -->|HTTP :8080| FastAPI
+
+    subgraph APP["FastAPI Application  ·  Port 8080  ·  root_path /v1/meddiag"]
+        FastAPI["server.py\nFastAPI + Uvicorn"]
+
+        FastAPI --> PM["patient_manager.py\nPatient CRUD"]
+        FastAPI --> IA["image_analyzer.py\nImage Analysis"]
+        FastAPI --> SA["symptom_analyzer.py\nSymptom Analysis"]
+        FastAPI --> DE["diagnostic_engine.py\nMultimodal Fusion"]
+        DE --> RG["report_generator.py\nReport Generation"]
+    end
+
+    subgraph MODELS["AI / ML Models"]
+        ML["model_loader.py\nBackground Loader\nidle → downloading → loading → ready"]
+        ML --> LLAVA["LLaVA-Med\nmicrosoft/llava-med-v1.5-mistral-7b\n7B params"]
+        ML --> GEMMA["Med-Gemma\ngoogle/medgemma-4b-it\n4B params"]
+        ML --> FLAMINGO["Med-Flamingo\nmed-flamingo/med-flamingo\n9B params"]
+        ML --> BIOCLIP["BiomedCLIP\nmicrosoft/BiomedCLIP-PubMedBERT\n150M params"]
+    end
+
+    subgraph DATA["Data Layer"]
+        DB["SQLite\nPatients + Diagnoses\nasync SQLAlchemy"]
+        FS["uploads/\nTemp image files\nauto-deleted"]
+    end
+
+    HF["☁️ HuggingFace Hub\nautomatically downloaded on first use"]
+
+    IA -->|model_choice| LLAVA
+    IA -->|model_choice| GEMMA
+    IA -->|model_choice| FLAMINGO
+    SA --> BIOCLIP
+    FastAPI --> DB
+    FastAPI --> FS
+    ML -->|snapshot_download| HF
+
+    LLAVA -.->|fallback| GEMMA
+    GEMMA -.->|fallback| LLAVA
+    FLAMINGO -.->|fallback| LLAVA
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Diagram 2 — Image Analysis Request Flow
+═══════════════════════════════════════════════════════════════ -->
+<div class="diagram-card" id="card-2">
+  <div class="diagram-header">
+    <div class="diagram-title">
+      🔄 Diagram 2 — Image Analysis Request Flow
+      <span class="badge">Sequence</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-svg" onclick="downloadSVG('diagram-2','image-analysis-flow')">⬇ SVG</button>
+      <button class="btn btn-png" onclick="downloadPNG('diagram-2','image-analysis-flow')">⬇ PNG</button>
+    </div>
+  </div>
+  <div class="mermaid-wrap">
+    <div class="mermaid" id="diagram-2">
+sequenceDiagram
+    actor User
+    participant UI as Single-Page UI
+    participant API as FastAPI Server
+    participant ML as model_loader.py
+    participant VLM as VLM Model
+    participant HF as HuggingFace Hub
+
+    User->>UI: Upload image + select model
+    UI->>API: POST /analyze/image (multipart)
+    API->>ML: get_status(model_choice)
+
+    alt Model not ready
+        ML-->>API: state = idle / downloading / loading
+        API->>ML: trigger_load(model_choice)
+        ML->>ML: spawn daemon thread
+        ML->>HF: snapshot_download()
+        HF-->>ML: model weights cached
+        ML->>ML: load model into memory
+        ML->>ML: state = ready
+        API-->>UI: HTTP 503 + state + message
+        UI->>UI: Show loading banner
+        loop Poll every 3s
+            UI->>API: GET /models/status
+            API-->>UI: state loading...
+        end
+        UI->>UI: state=ready → auto-retry
+        UI->>API: POST /analyze/image (retry)
+    end
+
+    API->>VLM: analyze(image_path, modality, notes)
+    VLM->>VLM: Preprocess image
+    VLM->>VLM: Build clinical prompt
+    VLM->>VLM: model.generate() → raw text
+    VLM->>VLM: _parse_sections()
+    Note right of VLM: Extracts FINDINGS, PRIMARY DIAGNOSIS,<br/>SEVERITY, DIFFERENTIALS, TREATMENT
+    VLM-->>API: VLMReport
+
+    API->>API: _vlm_to_result() → ImageAnalysisResult
+    API-->>UI: 200 OK + JSON
+    UI->>UI: renderImageResult() — VLM report card
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Diagram 3 — Multimodal Diagnosis Pipeline
+═══════════════════════════════════════════════════════════════ -->
+<div class="diagram-card" id="card-3">
+  <div class="diagram-header">
+    <div class="diagram-title">
+      🧠 Diagram 3 — Multimodal Diagnosis Pipeline
+      <span class="badge">Flowchart</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-svg" onclick="downloadSVG('diagram-3','multimodal-pipeline')">⬇ SVG</button>
+      <button class="btn btn-png" onclick="downloadPNG('diagram-3','multimodal-pipeline')">⬇ PNG</button>
+    </div>
+  </div>
+  <div class="mermaid-wrap">
+    <div class="mermaid" id="diagram-3">
+flowchart LR
+    subgraph INPUT["Inputs"]
+        IMG["🖼️ Medical Image\nchest_xray / ct_scan\nmri / dermatology\npathology"]
+        SYM["🩺 Symptoms\nfree-text list\ne.g. fever, cough\nchest pain"]
+    end
+
+    subgraph IMGPIPE["Image Analysis Pipeline"]
+        direction TB
+        VLM1["LLaVA-Med\nMistral-7B + CLIP ViT-L"]
+        VLM2["Med-Gemma\nGemma3 + SigLIP"]
+        VLM3["Med-Flamingo\nLLaMA-7B + OpenFlamingo"]
+        PARSE["Section Parser\n_parse_sections()\nFINDINGS\nPRIMARY DIAGNOSIS\nSEVERITY\nDIFFERENTIALS\nTREATMENT"]
+        VLM1 --> PARSE
+        VLM2 --> PARSE
+        VLM3 --> PARSE
+    end
+
+    subgraph SYMPIPE["Symptom Analysis Pipeline"]
+        direction TB
+        QUERY["Build clinical query\npatient presenting with symptoms"]
+        ENCODE["BiomedCLIP\nPubMedBERT encoder\nL2-normalised embeddings"]
+        COSINE["Cosine similarity\nvs 25 disease prompts\n+ softmax ranking"]
+        URGENCY["Urgency / Specialist\n/ Tests derivation"]
+        QUERY --> ENCODE --> COSINE --> URGENCY
+    end
+
+    subgraph FUSION["Multimodal Fusion  diagnostic_engine.py"]
+        direction TB
+        AGREE{"Sources\nagree?"}
+        REINFORCE["Reinforce both\nconf = img x 0.6 + sym x 0.4 + 0.08\nseverity = max of both"]
+        HIGHEST["Take highest-confidence\nsource"]
+        AGREE -->|Yes| REINFORCE
+        AGREE -->|No| HIGHEST
+    end
+
+    subgraph OUTPUT["Structured Diagnostic Report"]
+        REPORT["DiagnosisReport\nPrimary Diagnosis\nConfidence Score\nSeverity Rating\nDifferential Diagnoses\nClinical Summary\nFindings\nAssessment\nPlan\nFollow-up"]
+    end
+
+    IMG --> VLM1 & VLM2 & VLM3
+    SYM --> QUERY
+    PARSE --> AGREE
+    URGENCY --> AGREE
+    REINFORCE --> REPORT
+    HIGHEST --> REPORT
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Diagram 4 — Model Loader State Machine
+═══════════════════════════════════════════════════════════════ -->
+<div class="diagram-card" id="card-4">
+  <div class="diagram-header">
+    <div class="diagram-title">
+      ⚙️ Diagram 4 — Model Loader State Machine
+      <span class="badge">State Diagram</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-svg" onclick="downloadSVG('diagram-4','model-loader-states')">⬇ SVG</button>
+      <button class="btn btn-png" onclick="downloadPNG('diagram-4','model-loader-states')">⬇ PNG</button>
+    </div>
+  </div>
+  <div class="mermaid-wrap">
+    <div class="mermaid" id="diagram-4">
+stateDiagram-v2
+    [*] --> idle : server starts
+
+    idle --> downloading : trigger_load() called\nfirst request for this model
+    error --> downloading : trigger_load() called\nretry after failure
+
+    downloading --> loading : weights present\nin HuggingFace cache
+
+    loading --> ready : model instantiated\nin memory successfully
+
+    loading --> error : OOM / network error\nmissing HF token
+
+    ready --> ready : all subsequent\nrequests served here
+
+    note right of idle
+        Model never requested.
+        GET /models/status returns idle
+    end note
+
+    note right of downloading
+        snapshot_download() running.
+        LLaVA-Med ~ 14 GB
+        Med-Gemma  ~  8 GB
+        Med-Flamingo ~ 18 GB
+        BiomedCLIP ~ 600 MB
+    end note
+
+    note right of ready
+        Singleton cached in memory.
+        Smart shortcut: if LLaVA-Med=ready,
+        Med-Gemma + Med-Flamingo
+        marked ready instantly.
+    end note
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Diagram 5 — Database Schema
+═══════════════════════════════════════════════════════════════ -->
+<div class="diagram-card" id="card-5">
+  <div class="diagram-header">
+    <div class="diagram-title">
+      🗄️ Diagram 5 — Database Schema
+      <span class="badge">ER Diagram</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-svg" onclick="downloadSVG('diagram-5','database-schema')">⬇ SVG</button>
+      <button class="btn btn-png" onclick="downloadPNG('diagram-5','database-schema')">⬇ PNG</button>
+    </div>
+  </div>
+  <div class="mermaid-wrap">
+    <div class="mermaid" id="diagram-5">
+erDiagram
+    PATIENTS {
+        int id PK
+        string patient_uid UK
+        string first_name
+        string last_name
+        string date_of_birth
+        string gender
+        string blood_type
+        text allergies
+        text chronic_conditions
+        text current_medications
+        string emergency_contact
+        text notes
+        datetime created_at
+        datetime updated_at
+    }
+
+    DIAGNOSES {
+        int id PK
+        string diagnosis_id UK
+        int patient_id FK
+        string primary_diagnosis
+        float confidence
+        string severity
+        text differential_diagnoses
+        text clinical_summary
+        text findings
+        text assessment
+        text plan
+        text follow_up
+        string requesting_physician
+        text image_analysis_json
+        text symptom_analysis_json
+        float processing_time_ms
+        datetime created_at
+    }
+
+    PATIENTS ||--o{ DIAGNOSES : "has many"
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     Download All Button
+═══════════════════════════════════════════════════════════════ -->
+<div style="text-align:center; margin: 1.5rem 0;">
+  <button class="btn btn-pdf" style="font-size:0.95rem;padding:0.65rem 2rem;" onclick="downloadAll()">
+    ⬇ Download All as SVG (5 files)
+  </button>
+</div>
+
+<footer>
+  Intel Corporation · Intelligent Multimodal Medical Diagnostic System · Architecture Diagrams<br/>
+  Generated with Mermaid.js · Open this file in a browser to download diagrams
+</footer>
+
+<script>
+  // Initialise Mermaid
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    securityLevel: 'loose',
+    flowchart: { useMaxWidth: false, htmlLabels: true },
+    sequence:   { useMaxWidth: false },
+    er:         { useMaxWidth: false },
+  });
+
+  // ── SVG download ──────────────────────────────────────────────────────────
+  function getSVGElement(diagramId) {
+    const container = document.getElementById(diagramId);
+    const svg = container.querySelector('svg');
+    return svg;
+  }
+
+  function downloadSVG(diagramId, filename) {
+    const svg = getSVGElement(diagramId);
+    if (!svg) { alert('Diagram not yet rendered — wait a moment and try again.'); return; }
+
+    // Add white background
+    const clone = svg.cloneNode(true);
+    clone.style.background = '#ffffff';
+
+    const blob = new Blob(
+      ['<?xml version="1.0" encoding="UTF-8"?>\n' + clone.outerHTML],
+      { type: 'image/svg+xml;charset=utf-8' }
+    );
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href     = url;
+    a.download = filename + '.svg';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ── PNG download (via canvas) ─────────────────────────────────────────────
+  function downloadPNG(diagramId, filename) {
+    const svg = getSVGElement(diagramId);
+    if (!svg) { alert('Diagram not yet rendered — wait a moment and try again.'); return; }
+
+    const scale = 2; // 2× for crisp output
+    const bbox  = svg.getBoundingClientRect();
+    const w = bbox.width  || parseInt(svg.getAttribute('width')  || 800);
+    const h = bbox.height || parseInt(svg.getAttribute('height') || 600);
+
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('width',  w);
+    clone.setAttribute('height', h);
+    clone.style.background = '#ffffff';
+
+    const svgData = '<?xml version="1.0" encoding="UTF-8"?>\n' + clone.outerHTML;
+    const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl  = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+    img.onload = function () {
+      const canvas  = document.createElement('canvas');
+      canvas.width  = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(svgUrl);
+
+      const a   = document.createElement('a');
+      a.download = filename + '.png';
+      a.href     = canvas.toDataURL('image/png');
+      a.click();
+    };
+    img.src = svgUrl;
+  }
+
+  // ── Download all SVGs ─────────────────────────────────────────────────────
+  const ALL_DIAGRAMS = [
+    ['diagram-1', 'system-overview'],
+    ['diagram-2', 'image-analysis-flow'],
+    ['diagram-3', 'multimodal-pipeline'],
+    ['diagram-4', 'model-loader-states'],
+    ['diagram-5', 'database-schema'],
+  ];
+
+  function downloadAll() {
+    ALL_DIAGRAMS.forEach(([id, name], i) => {
+      setTimeout(() => downloadSVG(id, name), i * 400);
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+erDiagram
+    PATIENTS {
+        int id PK
+        string patient_uid UK
+        string first_name
+        string last_name
+        string date_of_birth
+        string gender
+        string blood_type
+        text allergies
+        text chronic_conditions
+        text current_medications
+        string emergency_contact
+        text notes
+        datetime created_at
+        datetime updated_at
+    }
+
+    DIAGNOSES {
+        int id PK
+        string diagnosis_id UK
+        int patient_id FK
+        string primary_diagnosis
+        float confidence
+        string severity
+        text differential_diagnoses
+        text clinical_summary
+        text findings
+        text assessment
+        text plan
+        text follow_up
+        string requesting_physician
+        text image_analysis_json
+        text symptom_analysis_json
+        float processing_time_ms
+        datetime created_at
+    }
+
+    PATIENTS ||--o{ DIAGNOSES : "has many"

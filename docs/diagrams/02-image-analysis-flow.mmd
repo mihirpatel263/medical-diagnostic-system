@@ -1,0 +1,41 @@
+sequenceDiagram
+    actor User
+    participant UI as Single-Page UI
+    participant API as FastAPI Server
+    participant ML as model_loader.py
+    participant VLM as VLM Model
+    participant HF as HuggingFace Hub
+
+    User->>UI: Upload image + select model
+    UI->>API: POST /analyze/image (multipart)
+    API->>ML: get_status(model_choice)
+
+    alt Model not ready
+        ML-->>API: state = idle / downloading / loading
+        API->>ML: trigger_load(model_choice)
+        ML->>ML: spawn daemon thread
+        ML->>HF: snapshot_download()
+        HF-->>ML: model weights cached
+        ML->>ML: load model into memory
+        ML->>ML: state = ready
+        API-->>UI: HTTP 503 + state + message
+        UI->>UI: Show loading banner
+        loop Poll every 3s
+            UI->>API: GET /models/status
+            API-->>UI: state loading...
+        end
+        UI->>UI: state=ready then auto-retry
+        UI->>API: POST /analyze/image (retry)
+    end
+
+    API->>VLM: analyze(image_path, modality, notes)
+    VLM->>VLM: Preprocess image
+    VLM->>VLM: Build clinical prompt
+    VLM->>VLM: model.generate() raw text
+    VLM->>VLM: _parse_sections()
+    Note right of VLM: Extracts FINDINGS, PRIMARY DIAGNOSIS, SEVERITY, DIFFERENTIALS, TREATMENT
+    VLM-->>API: VLMReport
+
+    API->>API: _vlm_to_result() ImageAnalysisResult
+    API-->>UI: 200 OK + JSON
+    UI->>UI: renderImageResult() VLM report card

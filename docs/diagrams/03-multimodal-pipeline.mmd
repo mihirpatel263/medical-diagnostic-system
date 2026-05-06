@@ -1,0 +1,45 @@
+flowchart LR
+    subgraph INPUT["Inputs"]
+        IMG["Medical Image\nchest_xray / ct_scan\nmri / dermatology\npathology"]
+        SYM["Symptoms\nfree-text list\ne.g. fever, cough\nchest pain"]
+    end
+
+    subgraph IMGPIPE["Image Analysis Pipeline"]
+        direction TB
+        VLM1["LLaVA-Med\nMistral-7B + CLIP ViT-L"]
+        VLM2["Med-Gemma\nGemma3 + SigLIP"]
+        VLM3["Med-Flamingo\nLLaMA-7B + OpenFlamingo"]
+        PARSE["Section Parser\n_parse_sections()\nFINDINGS\nPRIMARY DIAGNOSIS\nSEVERITY\nDIFFERENTIALS\nTREATMENT"]
+        VLM1 --> PARSE
+        VLM2 --> PARSE
+        VLM3 --> PARSE
+    end
+
+    subgraph SYMPIPE["Symptom Analysis Pipeline"]
+        direction TB
+        QUERY["Build clinical query\npatient presenting with symptoms"]
+        ENCODE["BiomedCLIP\nPubMedBERT encoder\nL2-normalised embeddings"]
+        COSINE["Cosine similarity\nvs 25 disease prompts\n+ softmax ranking"]
+        URGENCY["Urgency / Specialist\n/ Tests derivation"]
+        QUERY --> ENCODE --> COSINE --> URGENCY
+    end
+
+    subgraph FUSION["Multimodal Fusion  diagnostic_engine.py"]
+        direction TB
+        AGREE{"Sources\nagree?"}
+        REINFORCE["Reinforce both\nconf = img x 0.6 + sym x 0.4 + 0.08\nseverity = max of both"]
+        HIGHEST["Take highest-confidence\nsource"]
+        AGREE -->|Yes| REINFORCE
+        AGREE -->|No| HIGHEST
+    end
+
+    subgraph OUTPUT["Structured Diagnostic Report"]
+        REPORT["DiagnosisReport\nPrimary Diagnosis\nConfidence Score\nSeverity Rating\nDifferential Diagnoses\nClinical Summary\nFindings / Assessment / Plan\nFollow-up"]
+    end
+
+    IMG --> VLM1 & VLM2 & VLM3
+    SYM --> QUERY
+    PARSE --> AGREE
+    URGENCY --> AGREE
+    REINFORCE --> REPORT
+    HIGHEST --> REPORT

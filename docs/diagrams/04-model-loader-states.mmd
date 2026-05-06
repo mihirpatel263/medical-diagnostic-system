@@ -1,0 +1,33 @@
+stateDiagram-v2
+    [*] --> idle : server starts
+
+    idle --> downloading : trigger_load() called\nfirst request for this model
+    error --> downloading : trigger_load() called\nretry after failure
+
+    downloading --> loading : weights present\nin HuggingFace cache
+
+    loading --> ready : model instantiated\nin memory successfully
+
+    loading --> error : OOM / network error\nmissing HF token
+
+    ready --> ready : all subsequent\nrequests served here
+
+    note right of idle
+        Model never requested.
+        GET /models/status returns idle
+    end note
+
+    note right of downloading
+        snapshot_download() running.
+        LLaVA-Med ~ 14 GB
+        Med-Gemma  ~  8 GB
+        Med-Flamingo ~ 18 GB
+        BiomedCLIP ~ 600 MB
+    end note
+
+    note right of ready
+        Singleton cached in memory.
+        Smart shortcut: if LLaVA-Med=ready,
+        Med-Gemma + Med-Flamingo
+        marked ready instantly.
+    end note

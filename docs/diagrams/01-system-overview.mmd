@@ -1,0 +1,47 @@
+graph TB
+    User["👤 User / Browser"]
+
+    User -->|HTTP :8200| NGINX
+
+    subgraph INFRA["Infrastructure"]
+        NGINX["Nginx\nReverse Proxy\n:8200"]
+    end
+
+    NGINX -->|HTTP :8080| FastAPI
+
+    subgraph APP["FastAPI Application  ·  Port 8080  ·  root_path /v1/meddiag"]
+        FastAPI["server.py\nFastAPI + Uvicorn"]
+
+        FastAPI --> PM["patient_manager.py\nPatient CRUD"]
+        FastAPI --> IA["image_analyzer.py\nImage Analysis"]
+        FastAPI --> SA["symptom_analyzer.py\nSymptom Analysis"]
+        FastAPI --> DE["diagnostic_engine.py\nMultimodal Fusion"]
+        DE --> RG["report_generator.py\nReport Generation"]
+    end
+
+    subgraph MODELS["AI / ML Models"]
+        ML["model_loader.py\nBackground Loader\nidle → downloading → loading → ready"]
+        ML --> LLAVA["LLaVA-Med\nmicrosoft/llava-med-v1.5-mistral-7b\n7B params"]
+        ML --> GEMMA["Med-Gemma\ngoogle/medgemma-4b-it\n4B params"]
+        ML --> FLAMINGO["Med-Flamingo\nmed-flamingo/med-flamingo\n9B params"]
+        ML --> BIOCLIP["BiomedCLIP\nmicrosoft/BiomedCLIP-PubMedBERT\n150M params"]
+    end
+
+    subgraph DATA["Data Layer"]
+        DB["SQLite\nPatients + Diagnoses\nasync SQLAlchemy"]
+        FS["uploads/\nTemp image files\nauto-deleted"]
+    end
+
+    HF["HuggingFace Hub\nautomatically downloaded on first use"]
+
+    IA -->|model_choice| LLAVA
+    IA -->|model_choice| GEMMA
+    IA -->|model_choice| FLAMINGO
+    SA --> BIOCLIP
+    FastAPI --> DB
+    FastAPI --> FS
+    ML -->|snapshot_download| HF
+
+    LLAVA -.->|fallback| GEMMA
+    GEMMA -.->|fallback| LLAVA
+    FLAMINGO -.->|fallback| LLAVA
