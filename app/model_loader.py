@@ -94,21 +94,6 @@ def trigger_load(model_key: str) -> bool:
         if current_state in (ModelState.READY, ModelState.DOWNLOADING, ModelState.LOADING):
             return False
 
-        # Shortcut: if this model delegates to llava-med and llava-med is ready,
-        # mark it as ready immediately.
-        if model_key in ("medgemma", "med-flamingo"):
-            llm_state = _status.get("llava-med", {}).get("state")
-            if llm_state == ModelState.READY:
-                _status[model_key] = {
-                    "state": ModelState.READY,
-                    "message": "Ready (via LLaVA-Med backend).",
-                }
-                logger.info(
-                    "[model_loader] '%s' marked READY immediately (LLaVA-Med already loaded).",
-                    model_key,
-                )
-                return False
-
         # Mark downloading immediately inside the lock to prevent double-triggers
         _status[model_key] = {"state": ModelState.DOWNLOADING, "message": "Queued for background loading…"}
 

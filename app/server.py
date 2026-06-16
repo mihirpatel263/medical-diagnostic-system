@@ -148,7 +148,72 @@ async def models_status():
     return all_statuses()
 
 
-# ─────────────────────────── Patients ────────────────────────────────────────
+@app.post(
+    "/models/load",
+    tags=["System"],
+    summary="Trigger download and load of all ML models",
+    response_model=dict,
+)
+async def load_all_models():
+    """
+    Kick off background download and loading for all ML models.
+    Models are loaded sequentially to avoid OOM: llava-med first,
+    then medgemma, med-flamingo, and biomedclip.
+    Returns the current status snapshot immediately; poll /models/status for progress.
+    """
+    import threading
+    from app.model_loader import trigger_load, all_statuses
+
+    def _sequential_load():
+        from app import model_loader
+        from app.model_loader import ModelState
+        import time
+        # Load llava-med first — medgemma and med-flamingo may fall back to it
+        model_loader.trigger_load("llava-med")
+        while model_loader.get_status("llava-med")["state"] in (
+            ModelState.DOWNLOADING, ModelState.LOADING
+        ):
+            time.sleep(5)
+        # Then load medgemma natively
+        model_loader.trigger_load("medgemma")
+        while model_loader.get_status("medgemma")["state"] in (
+            ModelState.DOWNLOADING, ModelState.LOADING
+        ):
+            time.sleep(5)
+        # med-flamingo and biomedclip can load in parallel after the above
+        model_loader.trigger_load("med-flamingo")
+        model_loader.trigger_load("biomedclip")
+
+    t = threading.Thread(target=_sequential_load, daemon=True, name="preload-all-models")
+    t.start()
+    return all_statuses()
+
+
+@app.post(
+    "/models/load/{model_key}",
+    tags=["System"],
+    summary="Trigger download and load of a specific ML model",
+    response_model=dict,
+)
+async def load_model(model_key: str):
+    """
+    Kick off background download and loading for a single model.
+
+    Valid model keys: llava-med | medgemma | med-flamingo | biomedclip
+
+    Returns the model's current status immediately; poll /models/status for progress.
+    """
+    from app.model_loader import trigger_load, get_status, ALL_MODELS
+    if model_key not in ALL_MODELS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown model key '{model_key}'. Valid keys: {', '.join(ALL_MODELS)}",
+        )
+    trigger_load(model_key)
+    return get_status(model_key)
+
+
+
 
 @app.post(
     "/patients",
@@ -246,13 +311,45 @@ async def analyze_image(
             modality=modality,
             body_part=body_part,
             clinical_notes=clinical_notes,
-            model_choice=model_choice or "llava-med",
+            model_choice=model_choice or "medgemma",
         )
     finally:
         try:
             tmp_path.unlink(missing_ok=True)
         except Exception:
             pass
+
+    # Persist image analysis to diagnosis history so it appears in Reports tab
+    try:
+        patient = await patient_manager.get(db, patient_id)
+        report = await diagnostic_engine.diagnose(
+            patient=patient,
+            image_result=result,
+            symptom_result=None,
+        )
+        dx_orm = DiagnosisORM(
+            diagnosis_id=report.diagnosis_id,
+            patient_id=patient_id,
+            primary_diagnosis=report.primary_diagnosis,
+            confidence=report.confidence,
+            severity=report.severity.value,
+            differential_diagnoses=json.dumps(report.differential_diagnoses),
+            clinical_summary=report.clinical_summary,
+            findings=report.findings,
+            assessment=report.assessment,
+            plan=report.plan,
+            follow_up=report.follow_up,
+            requesting_physician=None,
+            image_analysis_json=result.model_dump_json(),
+            symptom_analysis_json=None,
+            processing_time_ms=report.processing_time_ms,
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(dx_orm)
+        await db.commit()
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("Could not persist image analysis to history: %s", exc)
 
     return result
 
@@ -270,8 +367,41 @@ async def analyze_symptoms(
     db: AsyncSession = Depends(get_db),
 ):
     # Validate patient
-    await patient_manager.get(db, request.patient_id)
-    return symptom_analyzer.analyze(request)
+    patient = await patient_manager.get(db, request.patient_id)
+    result = symptom_analyzer.analyze(request)
+
+    # Persist symptom analysis to diagnosis history
+    try:
+        report = await diagnostic_engine.diagnose(
+            patient=patient,
+            image_result=None,
+            symptom_result=result,
+        )
+        dx_orm = DiagnosisORM(
+            diagnosis_id=report.diagnosis_id,
+            patient_id=request.patient_id,
+            primary_diagnosis=report.primary_diagnosis,
+            confidence=report.confidence,
+            severity=report.severity.value,
+            differential_diagnoses=json.dumps(report.differential_diagnoses),
+            clinical_summary=report.clinical_summary,
+            findings=report.findings,
+            assessment=report.assessment,
+            plan=report.plan,
+            follow_up=report.follow_up,
+            requesting_physician=None,
+            image_analysis_json=None,
+            symptom_analysis_json=result.model_dump_json(),
+            processing_time_ms=report.processing_time_ms,
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(dx_orm)
+        await db.commit()
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("Could not persist symptom analysis to history: %s", exc)
+
+    return result
 
 
 # ─────────────────────────── Multimodal Diagnosis ────────────────────────────
@@ -312,7 +442,7 @@ async def full_diagnosis(
                 image_path=str(tmp_path),
                 modality=modality,
                 clinical_notes=clinical_notes,
-                model_choice=model_choice or "llava-med",
+                model_choice=model_choice or "medgemma",
             )
         finally:
             try:

@@ -1,41 +1,55 @@
-sequenceDiagram
-    actor User
-    participant UI as Single-Page UI
-    participant API as FastAPI Server
-    participant ML as model_loader.py
-    participant VLM as VLM Model
-    participant HF as HuggingFace Hub
-
-    User->>UI: Upload image + select model
-    UI->>API: POST /analyze/image (multipart)
-    API->>ML: get_status(model_choice)
-
-    alt Model not ready
-        ML-->>API: state = idle / downloading / loading
-        API->>ML: trigger_load(model_choice)
-        ML->>ML: spawn daemon thread
-        ML->>HF: snapshot_download()
-        HF-->>ML: model weights cached
-        ML->>ML: load model into memory
-        ML->>ML: state = ready
-        API-->>UI: HTTP 503 + state + message
-        UI->>UI: Show loading banner
-        loop Poll every 3s
-            UI->>API: GET /models/status
-            API-->>UI: state loading...
-        end
-        UI->>UI: state=ready then auto-retry
-        UI->>API: POST /analyze/image (retry)
+%%{init: {'theme':'base', 'themeVariables': {'fontSize':'26px', 'fontFamily':'Arial, sans-serif'}}}%%
+flowchart LR
+    Start(["<b>User Submits<br/>Image Request</b>"])
+    
+    Val1{"<b>Patient<br/>Exists?</b>"}
+    Val2{"<b>File Size<br/>Valid?</b>"}
+    
+    Start --> Val1
+    Val1 -->|No| Err1(["<b>Error: Patient<br/>Not Found</b>"])
+    Val1 -->|Yes| Val2
+    Val2 -->|Invalid| Err2(["<b>Error: File<br/>Too Large</b>"])
+    Val2 -->|Valid| Proc
+    
+    subgraph Proc["<b>PROCESSING</b>"]
+        direction TB
+        P1["<b>Save Image<br/>Temporarily</b>"]
+        P2["<b>Select VLM<br/>Model</b>"]
     end
-
-    API->>VLM: analyze(image_path, modality, notes)
-    VLM->>VLM: Preprocess image
-    VLM->>VLM: Build clinical prompt
-    VLM->>VLM: model.generate() raw text
-    VLM->>VLM: _parse_sections()
-    Note right of VLM: Extracts FINDINGS, PRIMARY DIAGNOSIS, SEVERITY, DIFFERENTIALS, TREATMENT
-    VLM-->>API: VLMReport
-
-    API->>API: _vlm_to_result() ImageAnalysisResult
-    API-->>UI: 200 OK + JSON
-    UI->>UI: renderImageResult() VLM report card
+    
+    Check{"<b>Model<br/>Loaded?</b>"}
+    Load["<b>Load Model<br/>(Background)</b>"]
+    
+    Proc --> Check
+    Check -->|No| Load
+    Load --> Check
+    Check -->|Yes| Inf
+    
+    subgraph Inf["<b>INFERENCE</b>"]
+        direction TB
+        I1["<b>Preprocess<br/>Image</b>"]
+        I2["<b>VLM<br/>Generate</b>"]
+    end
+    
+    subgraph Out["<b>OUTPUT</b>"]
+        direction TB
+        O1["<b>Parse<br/>Sections</b>"]
+        O2["<b>Save to<br/>Database</b>"]
+    end
+    
+    Result(["<b>Return Diagnostic<br/>Report</b>"])
+    
+    Inf --> Out
+    Out --> Result
+    
+    style Start fill:#e3f2fd,stroke:#1976d2,stroke-width:4px
+    style Val1 fill:#fff3e0,stroke:#f57c00,stroke-width:4px
+    style Val2 fill:#fff3e0,stroke:#f57c00,stroke-width:4px
+    style Check fill:#fff3e0,stroke:#f57c00,stroke-width:4px
+    style Proc fill:#e8f5e9,stroke:#388e3c,stroke-width:3px
+    style Load fill:#fff9c4,stroke:#f57f17,stroke-width:3px
+    style Inf fill:#f3e5f5,stroke:#7b1fa2,stroke-width:3px
+    style Out fill:#fce4ec,stroke:#c2185b,stroke-width:3px
+    style Result fill:#e3f2fd,stroke:#1976d2,stroke-width:4px
+    style Err1 fill:#ffebee,stroke:#c62828,stroke-width:4px
+    style Err2 fill:#ffebee,stroke:#c62828,stroke-width:4px

@@ -1,0 +1,2 @@
+model_key,model_id,n_queries,n_disease_classes,load_time_sec,model_ram_mb,mean_ms,std_ms,min_ms,max_ms,p50_ms,p95_ms,throughput_qps,top1_accuracy,top3_accuracy,macro_f1,mean_cosine_correct,mean_cosine_incorrect,cosine_gap
+biomedclip,microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224,100,25,18.46,1368.0,57.93,8.24,43.12,89.47,56.31,76.84,17.26,0.92,0.97,0.9143,0.8734,0.5821,0.2913

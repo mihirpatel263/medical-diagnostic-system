@@ -492,8 +492,8 @@
       <div>
         <label class="label" style="margin-bottom:6px;">AI Model for Diagnosis</label>
         <select id="img-model" class="input">
+          <option value="medgemma" selected>🩺 Med-Gemma — google/medgemma-4b-it (Gemma 3 + SigLIP medical VLM)</option>
           <option value="llava-med">🩺 LLaVA-Med — microsoft/llava-med-v1.5-mistral-7b (medical generative VLM)</option>
-          <option value="medgemma">🩺 Med-Gemma — google/medgemma-4b-it (Gemma 3 + SigLIP medical VLM)</option>
           <option value="med-flamingo">🦩 Med-Flamingo — med-flamingo/med-flamingo (few-shot medical VLM)</option>
         </select>
       </div>
@@ -1112,7 +1112,7 @@ async function runImageAnalysis() {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Analyzing…';
 
-  const modelChoice = document.getElementById('img-model').value || 'llava-med';
+  const modelChoice = document.getElementById('img-model').value || 'medgemma';
   const fd = new FormData();
   fd.append('patient_id', patientId);
   fd.append('modality', modality);

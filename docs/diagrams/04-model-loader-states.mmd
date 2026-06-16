@@ -1,33 +1,53 @@
+%%{init: {'theme':'base', 'themeVariables': {'fontSize':'26px', 'fontFamily':'Arial, sans-serif'}}}%%
 stateDiagram-v2
-    [*] --> idle : server starts
-
-    idle --> downloading : trigger_load() called\nfirst request for this model
-    error --> downloading : trigger_load() called\nretry after failure
-
-    downloading --> loading : weights present\nin HuggingFace cache
-
-    loading --> ready : model instantiated\nin memory successfully
-
-    loading --> error : OOM / network error\nmissing HF token
-
-    ready --> ready : all subsequent\nrequests served here
-
-    note right of idle
-        Model never requested.
-        GET /models/status returns idle
+    direction LR
+    
+    [*] --> Idle
+    
+    Idle --> Downloading : <b>Request</b>
+    Error --> Downloading : <b>Retry</b>
+    
+    Downloading --> Loading : <b>Downloaded</b>
+    
+    Loading --> Ready : <b>Success</b>
+    Loading --> Error : <b>Failed</b>
+    
+    Ready --> [*]
+    
+    note right of Idle
+        <b>IDLE</b>
+        • Not requested
+        • No memory used
     end note
-
-    note right of downloading
-        snapshot_download() running.
-        LLaVA-Med ~ 14 GB
-        Med-Gemma  ~  8 GB
-        Med-Flamingo ~ 18 GB
-        BiomedCLIP ~ 600 MB
+    
+    note right of Downloading
+        <b>DOWNLOADING</b>
+        From HuggingFace:
+        • LLaVA: ~14 GB
+        • MedGemma: ~8 GB
+        • Flamingo: ~18 GB
+        • BiomedCLIP: ~600 MB
     end note
-
-    note right of ready
-        Singleton cached in memory.
-        Smart shortcut: if LLaVA-Med=ready,
-        Med-Gemma + Med-Flamingo
-        marked ready instantly.
+    
+    note right of Loading
+        <b>LOADING</b>
+        • Instantiate model
+        • Load to GPU/CPU
+        • Init tokenizer
+    end note
+    
+    note right of Ready
+        <b>READY</b>
+        • Cached singleton
+        • High performance
+        • Serves all requests
+    end note
+    
+    note left of Error
+        <b>ERROR</b>
+        Issues:
+        • Out of memory
+        • Network timeout
+        • Missing token
+        • Version conflict
     end note

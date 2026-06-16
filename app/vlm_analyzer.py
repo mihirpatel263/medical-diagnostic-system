@@ -44,20 +44,14 @@ _MED_FLAMINGO_MODEL_ID = "med-flamingo/med-flamingo"
 
 def _ensure_downloaded(repo_id: str, token: Optional[str]) -> str:
     """
-    Ensure the HuggingFace repo is present in the local cache.
-    Downloads it if it is not already cached, then returns the local path.
+    Ensure the HuggingFace repo is fully present in the local cache.
+    Always calls snapshot_download, which resumes partial downloads and
+    skips files already present — so it is safe to call repeatedly.
     """
-    from huggingface_hub import snapshot_download, try_to_load_from_cache
-
-    # Quick check: if any file from the repo is already in cache, skip download
-    cached = try_to_load_from_cache(repo_id, "config.json")
-    if cached and os.path.exists(str(cached)):
-        logger.info("Model %s found in cache — skipping download.", repo_id)
-        return os.path.dirname(str(cached))
+    from huggingface_hub import snapshot_download
 
     logger.info(
-        "Model %s not found in local cache.  Starting download from HuggingFace "
-        "(this may take several minutes depending on model size and bandwidth) ...",
+        "Ensuring %s is in local cache (snapshot_download will resume if partial)…",
         repo_id,
     )
     local_dir = snapshot_download(
@@ -65,7 +59,7 @@ def _ensure_downloaded(repo_id: str, token: Optional[str]) -> str:
         token=token,
         ignore_patterns=["*.msgpack", "*.h5", "flax_model*"],  # skip Flax weights
     )
-    logger.info("Download complete for %s  →  %s", repo_id, local_dir)
+    logger.info("Model %s ready at %s", repo_id, local_dir)
     return local_dir
 
 
@@ -271,15 +265,48 @@ class _LlavaMedModel:
         import torch
         import os
         import glob
-        from transformers import AutoProcessor, LlavaConfig, LlavaForConditionalGeneration
+        from transformers import LlavaConfig, LlavaForConditionalGeneration
 
         token = _get_hf_token()
         model_dir = _ensure_downloaded(_LLAVA_MED_MODEL_ID, token)
 
         logger.info("Loading LLaVA-Med processor: %s", _LLAVA_MED_MODEL_ID)
-        self.processor = AutoProcessor.from_pretrained(
-            _LLAVA_MED_MODEL_ID, token=token
-        )
+        # AutoProcessor fails on llava-med because the repo has no processor_config.json.
+        # Build LlavaProcessor explicitly from its two components.
+        try:
+            from transformers import LlavaProcessor
+            self.processor = LlavaProcessor.from_pretrained(
+                _LLAVA_MED_MODEL_ID, token=token
+            )
+            logger.info("LlavaProcessor loaded directly.")
+        except Exception as e:
+            logger.warning("LlavaProcessor.from_pretrained failed (%s) — building from components.", e)
+            from transformers import CLIPImageProcessor, AutoTokenizer, LlavaProcessor
+            # config.json specifies mm_vision_tower = openai/clip-vit-large-patch14-336
+            # patch_size=14 is required so LlavaProcessor can compute num_image_tokens correctly
+            image_proc = CLIPImageProcessor.from_pretrained(
+                "openai/clip-vit-large-patch14-336", token=token
+            )
+            tokenizer = AutoTokenizer.from_pretrained(
+                _LLAVA_MED_MODEL_ID, token=token, use_fast=False
+            )
+            # LLaVA-Med uses <image> as a special token (ID 32000).
+            # The base Mistral tokenizer does NOT include it — add it explicitly.
+            tokenizer.add_special_tokens({"additional_special_tokens": ["<image>"]})
+            self.processor = LlavaProcessor(
+                image_processor=image_proc,
+                tokenizer=tokenizer,
+                patch_size=14,
+                vision_feature_select_strategy="default",
+                num_additional_image_tokens=1,  # replace_image_token computes (576+1)-1=576 for "default"
+            )
+            logger.info("LlavaProcessor built from CLIP-336 image processor + tokenizer (patch_size=14, <image> token added).")
+
+        # Ensure <image> special token is registered (ID 32000 for this model)
+        if self.processor.tokenizer.convert_tokens_to_ids("<image>") == self.processor.tokenizer.unk_token_id:
+            self.processor.tokenizer.add_special_tokens({"additional_special_tokens": ["<image>"]})
+            logger.info("Added <image> special token to tokenizer (ID=%d)",
+                        self.processor.tokenizer.convert_tokens_to_ids("<image>"))
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         dtype = torch.bfloat16 if self.device == "cuda" else torch.float32
@@ -310,6 +337,13 @@ class _LlavaMedModel:
         # --- Patch the config to match the actual checkpoint shapes ------------
         config = LlavaConfig.from_pretrained(_LLAVA_MED_MODEL_ID, token=token)
 
+        # Ensure image_token_index matches the actual <image> token ID
+        image_token_id = self.processor.tokenizer.convert_tokens_to_ids("<image>")
+        if config.image_token_index != image_token_id:
+            logger.info("Patching config.image_token_index: %d → %d",
+                        config.image_token_index, image_token_id)
+            config.image_token_index = image_token_id
+
         # Detect real num_key_value_heads from k_proj shape
         k_proj_key = next(
             (k for k in remapped if "layers.0.self_attn.k_proj.weight" in k), None
@@ -334,6 +368,9 @@ class _LlavaMedModel:
                             config.text_config.intermediate_size, real_intermediate)
                 config.text_config.intermediate_size = real_intermediate
 
+        # Keep vocab_size matching the checkpoint (32000) for weight loading.
+        # We'll resize embeddings AFTER loading to accommodate the <image> token.
+
         # --- Build model skeleton with corrected config -----------------------
         logger.info("Building LLaVA-Med model skeleton (corrected config) …")
         self.model = LlavaForConditionalGeneration(config)
@@ -352,6 +389,15 @@ class _LlavaMedModel:
         if unexpected:
             logger.info("LLaVA-Med: %d still-unexpected keys after remap (ignored)",
                         len(unexpected))
+
+        # Resize token embeddings to include the <image> special token (ID 32000).
+        # This extends embed_tokens and lm_head from [32000,…] to [32001,…].
+        extended_vocab = len(self.processor.tokenizer)
+        if self.model.model.language_model.embed_tokens.weight.shape[0] < extended_vocab:
+            logger.info("Resizing token embeddings: %d → %d",
+                        self.model.model.language_model.embed_tokens.weight.shape[0],
+                        extended_vocab)
+            self.model.resize_token_embeddings(extended_vocab)
 
         self.model = self.model.to(dtype).to(self.device)
         self.model.eval()
@@ -402,14 +448,25 @@ def analyze_with_llava_med(
 
     prompt_text = _build_prompt(modality, clinical_notes)
 
-    # LLaVA-1.5 / LLaVA-Med prompt format — bypass apply_chat_template which
-    # breaks on newer transformers (5.x) when content is a multimodal list.
-    # The standard instruction-following template for this model family is:
-    #   "USER: <image>\n{text}\nASSISTANT:"
+    # New-style LlavaProcessor pre-expands <image> into N patch tokens (576 for CLIP-336)
+    # and LlavaForConditionalGeneration.forward() expects all N tokens in input_ids.
+    # truncation=False is required: the prompt + 576 image tokens > model_max_length=2048.
     llava_text = f"USER: <image>\n{prompt_text}\nASSISTANT:"
 
     try:
-        inputs    = vlm.processor(images=pil_image, text=llava_text, return_tensors="pt").to(vlm.device)
+        import torch
+
+        inputs = vlm.processor(
+            images=pil_image,
+            text=llava_text,
+            return_tensors="pt",
+            truncation=False,
+        ).to(vlm.device)
+
+        # Cast pixel_values to match model dtype (float32 on CPU, bfloat16 on GPU)
+        model_dtype = next(vlm.model.parameters()).dtype
+        inputs["pixel_values"] = inputs["pixel_values"].to(dtype=model_dtype)
+
         input_len = inputs["input_ids"].shape[-1]
 
         with torch.inference_mode():
@@ -421,7 +478,7 @@ def analyze_with_llava_med(
             )
 
         new_tokens = output_ids[0][input_len:]
-        raw_output = vlm.processor.decode(new_tokens, skip_special_tokens=True).strip()
+        raw_output = vlm.processor.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
         sections   = _parse_sections(raw_output)
 
         return VLMReport(
@@ -816,4 +873,4 @@ def is_med_flamingo_available() -> bool:
 
 # ─────────────────────────── Backward-compat alias ───────────────────────────
 # Legacy callers that imported analyze_image_with_vlm still work
-analyze_image_with_vlm = analyze_with_llava_med
+analyze_image_with_vlm = analyze_with_medgemma

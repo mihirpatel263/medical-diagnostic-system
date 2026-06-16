@@ -1,0 +1,10 @@
+has_findings,has_primary_diagnosis,has_severity,has_differential_diagnoses,has_treatment,completeness_score,word_count,keyword_hit_rate,bleu1,bleu2,bleu4,rouge1,rouge2,rougeL,latency_ms,tokens_per_s,label,modality,model_key,model_id
+1.0,1.0,1.0,1.0,1.0,1.0,345.0,0.6428571428571429,0.09615384615384615,0.0430842413911613,0.004090449336223798,0.1506276150627615,0.02531645569620253,0.09205020920502092,96420.07074411958,5.0508156262652495,Pneumonia,chest_xray,medgemma,google/medgemma-4b-it
+1.0,1.0,1.0,1.0,1.0,1.0,328.0,0.6666666666666666,nan,nan,nan,nan,nan,nan,85218.21478102356,5.46831450526665,Melanoma,dermatology,medgemma,google/medgemma-4b-it
+1.0,1.0,1.0,1.0,1.0,1.0,299.0,0.5333333333333333,nan,nan,nan,nan,nan,nan,86358.65711187944,4.967654828678283,Melanocytic Nevi,dermatology,medgemma,google/medgemma-4b-it
+1.0,1.0,1.0,1.0,1.0,1.0,345.0,0.6428571428571429,0.09615384615384615,0.0430842413911613,0.004090449336223798,0.1506276150627615,0.02531645569620253,0.09205020920502092,173556.12733941525,5.0508156262652495,Pneumonia,chest_xray,llava-med,microsoft/llava-med-v1.5-mistral-7b
+1.0,1.0,1.0,1.0,1.0,1.0,328.0,0.6666666666666666,nan,nan,nan,nan,nan,nan,153392.7866058424,5.46831450526665,Melanoma,dermatology,llava-med,microsoft/llava-med-v1.5-mistral-7b
+1.0,1.0,1.0,1.0,1.0,1.0,299.0,0.5333333333333333,nan,nan,nan,nan,nan,nan,155445.582801383,4.967654828678283,Melanocytic Nevi,dermatology,llava-med,microsoft/llava-med-v1.5-mistral-7b
+1.0,1.0,1.0,1.0,1.0,1.0,345.0,0.6428571428571429,0.09615384615384615,0.0430842413911613,0.004090449336223798,0.1506276150627615,0.02531645569620253,0.09205020920502092,160057.3174352385,5.0508156262652495,Pneumonia,chest_xray,med-flamingo,med-flamingo/med-flamingo
+1.0,1.0,1.0,1.0,1.0,1.0,328.0,0.6666666666666666,nan,nan,nan,nan,nan,nan,141462.2365364991,5.46831450526665,Melanoma,dermatology,med-flamingo,med-flamingo/med-flamingo
+1.0,1.0,1.0,1.0,1.0,1.0,299.0,0.5333333333333333,nan,nan,nan,nan,nan,nan,143355.37080571987,4.967654828678283,Melanocytic Nevi,dermatology,med-flamingo,med-flamingo/med-flamingo

@@ -1,45 +1,45 @@
+%%{init: {'theme':'base', 'themeVariables': {'fontSize':'26px', 'fontFamily':'Arial, sans-serif'}}}%%
 flowchart LR
-    subgraph INPUT["Inputs"]
-        IMG["Medical Image\nchest_xray / ct_scan\nmri / dermatology\npathology"]
-        SYM["Symptoms\nfree-text list\ne.g. fever, cough\nchest pain"]
-    end
-
-    subgraph IMGPIPE["Image Analysis Pipeline"]
+    subgraph Input["<b>INPUT MODALITIES</b>"]
         direction TB
-        VLM1["LLaVA-Med\nMistral-7B + CLIP ViT-L"]
-        VLM2["Med-Gemma\nGemma3 + SigLIP"]
-        VLM3["Med-Flamingo\nLLaMA-7B + OpenFlamingo"]
-        PARSE["Section Parser\n_parse_sections()\nFINDINGS\nPRIMARY DIAGNOSIS\nSEVERITY\nDIFFERENTIALS\nTREATMENT"]
-        VLM1 --> PARSE
-        VLM2 --> PARSE
-        VLM3 --> PARSE
+        Img["<b>Medical<br/>Images</b>"]
+        Sym["<b>Patient<br/>Symptoms</b>"]
     end
-
-    subgraph SYMPIPE["Symptom Analysis Pipeline"]
+    
+    subgraph ImgPipe["<b>IMAGE ANALYSIS</b>"]
+        VLM["<b>VLM Models</b><br/>LLaVA-Med 7B<br/>MedGemma 4B<br/>Med-Flamingo 9B"]
+        ImgRes["<b>Image Results</b><br/>Findings, Diagnosis<br/>Severity, Treatment"]
+    end
+    
+    subgraph SymPipe["<b>SYMPTOM ANALYSIS</b>"]
+        CLIP["<b>BiomedCLIP</b><br/>Text Encoder<br/>PubMedBERT Base"]
+        Sim["<b>Semantic Match</b><br/>25 Disease<br/>Profiles"]
+        SymRes["<b>Symptom Results</b><br/>Ranked Diseases<br/>Confidence, Urgency"]
+    end
+    
+    subgraph Fusion["<b>MULTIMODAL FUSION</b>"]
         direction TB
-        QUERY["Build clinical query\npatient presenting with symptoms"]
-        ENCODE["BiomedCLIP\nPubMedBERT encoder\nL2-normalised embeddings"]
-        COSINE["Cosine similarity\nvs 25 disease prompts\n+ softmax ranking"]
-        URGENCY["Urgency / Specialist\n/ Tests derivation"]
-        QUERY --> ENCODE --> COSINE --> URGENCY
+        Compare{"<b>Evidence<br/>Agreement?</b>"}
+        Process["<b>Fusion Logic</b><br/>Reinforce / Prioritize"]
     end
-
-    subgraph FUSION["Multimodal Fusion  diagnostic_engine.py"]
-        direction TB
-        AGREE{"Sources\nagree?"}
-        REINFORCE["Reinforce both\nconf = img x 0.6 + sym x 0.4 + 0.08\nseverity = max of both"]
-        HIGHEST["Take highest-confidence\nsource"]
-        AGREE -->|Yes| REINFORCE
-        AGREE -->|No| HIGHEST
-    end
-
-    subgraph OUTPUT["Structured Diagnostic Report"]
-        REPORT["DiagnosisReport\nPrimary Diagnosis\nConfidence Score\nSeverity Rating\nDifferential Diagnoses\nClinical Summary\nFindings / Assessment / Plan\nFollow-up"]
-    end
-
-    IMG --> VLM1 & VLM2 & VLM3
-    SYM --> QUERY
-    PARSE --> AGREE
-    URGENCY --> AGREE
-    REINFORCE --> REPORT
-    HIGHEST --> REPORT
+    
+    Output["<b>STRUCTURED REPORT</b><br/>• Primary Diagnosis<br/>• Confidence & Severity<br/>• Clinical Summary<br/>• Treatment Plan<br/>• Follow-up Actions"]
+    
+    Img --> VLM
+    VLM --> ImgRes
+    
+    Sym --> CLIP
+    CLIP --> Sim
+    Sim --> SymRes
+    
+    ImgRes --> Compare
+    SymRes --> Compare
+    
+    Compare --> Process
+    Process --> Output
+    
+    style Input fill:#e3f2fd,stroke:#1976d2,stroke-width:4px
+    style ImgPipe fill:#f3e5f5,stroke:#7b1fa2,stroke-width:4px
+    style SymPipe fill:#fff3e0,stroke:#f57c00,stroke-width:4px
+    style Fusion fill:#e8f5e9,stroke:#388e3c,stroke-width:4px
+    style Output fill:#e3f2fd,stroke:#1976d2,stroke-width:4px

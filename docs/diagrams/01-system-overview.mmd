@@ -1,47 +1,46 @@
-graph TB
-    User["👤 User / Browser"]
-
-    User -->|HTTP :8200| NGINX
-
-    subgraph INFRA["Infrastructure"]
-        NGINX["Nginx\nReverse Proxy\n:8200"]
+%%{init: {'theme':'base', 'themeVariables': {'fontSize':'26px', 'fontFamily':'Arial, sans-serif'}}}%%
+graph LR
+    User["<b>USER INTERFACE</b><br/>(Web Browser)"]
+    
+    UI["<b>PRESENTATION LAYER</b><br/>Web Application<br/>HTML + JavaScript"]
+    
+    subgraph API["<b>APPLICATION LAYER</b>"]
+        direction TB
+        FastAPI["<b>FastAPI<br/>Backend</b>"]
+        PM["<b>Patient<br/>Manager</b>"]
     end
-
-    NGINX -->|HTTP :8080| FastAPI
-
-    subgraph APP["FastAPI Application  ·  Port 8080  ·  root_path /v1/meddiag"]
-        FastAPI["server.py\nFastAPI + Uvicorn"]
-
-        FastAPI --> PM["patient_manager.py\nPatient CRUD"]
-        FastAPI --> IA["image_analyzer.py\nImage Analysis"]
-        FastAPI --> SA["symptom_analyzer.py\nSymptom Analysis"]
-        FastAPI --> DE["diagnostic_engine.py\nMultimodal Fusion"]
-        DE --> RG["report_generator.py\nReport Generation"]
+    
+    subgraph AI["<b>AI INFERENCE LAYER</b>"]
+        direction TB
+        ImgVLM["<b>Image Analysis</b><br/>LLaVA-Med 7B<br/>MedGemma 4B<br/>Med-Flamingo 9B"]
+        SymCLIP["<b>Symptom Analysis</b><br/>BiomedCLIP<br/>150M params"]
     end
-
-    subgraph MODELS["AI / ML Models"]
-        ML["model_loader.py\nBackground Loader\nidle → downloading → loading → ready"]
-        ML --> LLAVA["LLaVA-Med\nmicrosoft/llava-med-v1.5-mistral-7b\n7B params"]
-        ML --> GEMMA["Med-Gemma\ngoogle/medgemma-4b-it\n4B params"]
-        ML --> FLAMINGO["Med-Flamingo\nmed-flamingo/med-flamingo\n9B params"]
-        ML --> BIOCLIP["BiomedCLIP\nmicrosoft/BiomedCLIP-PubMedBERT\n150M params"]
+    
+    subgraph FUS["<b>FUSION & REPORT LAYER</b>"]
+        direction TB
+        Fusion["<b>Diagnostic<br/>Engine</b>"]
+        Report["<b>Report<br/>Generator</b>"]
     end
-
-    subgraph DATA["Data Layer"]
-        DB["SQLite\nPatients + Diagnoses\nasync SQLAlchemy"]
-        FS["uploads/\nTemp image files\nauto-deleted"]
-    end
-
-    HF["HuggingFace Hub\nautomatically downloaded on first use"]
-
-    IA -->|model_choice| LLAVA
-    IA -->|model_choice| GEMMA
-    IA -->|model_choice| FLAMINGO
-    SA --> BIOCLIP
-    FastAPI --> DB
-    FastAPI --> FS
-    ML -->|snapshot_download| HF
-
-    LLAVA -.->|fallback| GEMMA
-    GEMMA -.->|fallback| LLAVA
-    FLAMINGO -.->|fallback| LLAVA
+    
+    DB["<b>PERSISTENCE LAYER</b><br/>SQLite Database<br/>Patient Records + Diagnosis History"]
+    
+    User --> UI
+    UI --> FastAPI
+    FastAPI --> PM
+    PM --> DB
+    
+    FastAPI --> ImgVLM
+    FastAPI --> SymCLIP
+    
+    ImgVLM --> Fusion
+    SymCLIP --> Fusion
+    
+    Fusion --> Report
+    Report --> DB
+    
+    style User fill:#e3f2fd,stroke:#1976d2,stroke-width:4px
+    style UI fill:#e3f2fd,stroke:#1976d2,stroke-width:4px
+    style API fill:#fff3e0,stroke:#f57c00,stroke-width:4px
+    style AI fill:#f3e5f5,stroke:#7b1fa2,stroke-width:4px
+    style FUS fill:#e8f5e9,stroke:#388e3c,stroke-width:4px
+    style DB fill:#fce4ec,stroke:#c2185b,stroke-width:4px

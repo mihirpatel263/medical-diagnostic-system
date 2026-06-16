@@ -111,8 +111,8 @@ def _vlm_to_result(
 ) -> ImageAnalysisResult:
     """Convert a VLMReport into a structured ImageAnalysisResult."""
     severity      = _severity_from_text(vlm_out.severity or "")
-    primary_diag  = _first_sentence(vlm_out.primary_diagnosis) or "See VLM report"
-    recommendation = _first_sentence(vlm_out.treatment) or "See VLM report"
+    primary_diag  = _first_sentence(vlm_out.primary_diagnosis) or "Refer to AI Vision Analysis report below"
+    recommendation = _first_sentence(vlm_out.treatment) or "Refer to AI Vision Analysis report below"
     region         = _REGION.get(modality, "unspecified")
 
     # Build a single Finding from the VLM findings text
@@ -203,7 +203,7 @@ class ImageAnalyzer:
         modality: ImageModality,
         body_part: Optional[str] = None,
         clinical_notes: Optional[str] = None,
-        model_choice: str = "llava-med",
+        model_choice: str = "medgemma",
     ) -> ImageAnalysisResult:
         from app import model_loader
         from app.model_loader import ModelState

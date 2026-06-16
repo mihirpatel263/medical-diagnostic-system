@@ -1,39 +1,16 @@
-erDiagram
-    PATIENTS {
-        int id PK
-        string patient_uid UK
-        string first_name
-        string last_name
-        string date_of_birth
-        string gender
-        string blood_type
-        text allergies
-        text chronic_conditions
-        text current_medications
-        string emergency_contact
-        text notes
-        datetime created_at
-        datetime updated_at
-    }
+%%{init: {'theme':'base', 'themeVariables': {'fontSize':'22px', 'fontFamily':'Arial, sans-serif'}}}%%
+flowchart LR
+    subgraph PAT["📋 PATIENTS"]
+        P1["<b>id</b> PK\npatient_uid UK\nfirst_name\nlast_name\ndate_of_birth\ngender\nblood_type\nallergies\nchronic_conditions\ncurrent_medications\nemergency_contact\nnotes\ncreated_at\nupdated_at"]
+    end
 
-    DIAGNOSES {
-        int id PK
-        string diagnosis_id UK
-        int patient_id FK
-        string primary_diagnosis
-        float confidence
-        string severity
-        text differential_diagnoses
-        text clinical_summary
-        text findings
-        text assessment
-        text plan
-        text follow_up
-        string requesting_physician
-        text image_analysis_json
-        text symptom_analysis_json
-        float processing_time_ms
-        datetime created_at
-    }
+    subgraph DIAG["🩺 DIAGNOSES"]
+        D1["<b>id</b> PK\ndiagnosis_id UK\n<b>patient_id</b> FK\nprimary_diagnosis\nconfidence\nseverity\ndifferential_diagnoses\nclinical_summary\nfindings / assessment\nplan / follow_up\nrequesting_physician\nimage_analysis_json\nsymptom_analysis_json\nprocessing_time_ms\ncreated_at"]
+    end
 
-    PATIENTS ||--o{ DIAGNOSES : "has many"
+    PAT -->|"1 ──── ∞"| DIAG
+
+    style PAT fill:#e3f2fd,stroke:#1976d2,stroke-width:3px
+    style DIAG fill:#f3e5f5,stroke:#7b1fa2,stroke-width:3px
+    style P1 fill:#ffffff,stroke:#90caf9,stroke-width:2px
+    style D1 fill:#ffffff,stroke:#ce93d8,stroke-width:2px

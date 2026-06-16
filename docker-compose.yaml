@@ -26,6 +26,8 @@ services:
       - "8201:8080"
     environment:
       - DEMO_MODE=${DEMO_MODE:-true}
+      - HF_TOKEN=${HF_TOKEN}
+      - HF_HUB_DISABLE_XET=1
       - LLM_ENDPOINT_URL=${LLM_ENDPOINT_URL:-}
       - LLM_MODEL=${LLM_MODEL:-gpt-4}
       - OPENVINO_CHEST_XRAY_MODEL=${OPENVINO_CHEST_XRAY_MODEL:-}
@@ -40,6 +42,7 @@ services:
     volumes:
       - meddiag_db:/app/data
       - meddiag_uploads:/app/uploads
+      - meddiag_hf_cache:/home/appuser/.cache
     networks:
       - meddiag_network
     restart: unless-stopped
@@ -54,6 +57,8 @@ volumes:
   meddiag_db:
     driver: local
   meddiag_uploads:
+    driver: local
+  meddiag_hf_cache:
     driver: local
 
 networks:

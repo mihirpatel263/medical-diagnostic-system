@@ -1,0 +1,51 @@
+model_key,query_symptoms,true_disease,pred_top1,pred_top2,pred_top3,top1_correct,top3_correct,top1_similarity,latency_ms,source
+biomedclip,burning urination frequent urge blood in urine,Urinary Tract Infection,Urinary Tract Infection,Hypertensive Crisis,Anemia,1,1,0.652,69.98,builtin
+biomedclip,symmetric joint swelling morning stiffness fatigue rheumatoid nodules,Rheumatoid Arthritis,Rheumatoid Arthritis,Anemia,Meningitis,1,1,0.8867,64.43,builtin
+biomedclip,sudden dyspnoea pleuritic chest pain haemoptysis tachycardia,Pulmonary Embolism,Pulmonary Embolism,Community-Acquired Pneumonia,Pulmonary Tuberculosis,1,1,0.8807,155.51,builtin
+biomedclip,burning chest after eating reflux sour taste throat,Gastroesophageal Reflux Disease,Hypertensive Crisis,Acute Stroke,Gastroesophageal Reflux Disease,0,1,0.7165,72.07,builtin
+biomedclip,tired pale breathless on exertion racing heart,Anemia,Hypertensive Crisis,Acute Stroke,Community-Acquired Pneumonia,0,0,0.7426,80.84,builtin
+biomedclip,burning urination frequent urge blood in urine,Urinary Tract Infection,Urinary Tract Infection,Hypertensive Crisis,Anemia,1,1,0.652,74.79,builtin
+biomedclip,sudden breathlessness leg swelling hypoxia hemoptysis,Pulmonary Embolism,Pulmonary Tuberculosis,Rheumatoid Arthritis,Kidney Stone,0,0,0.8132,69.33,builtin
+biomedclip,fever tachycardia tachypnoea altered mental status infection,Sepsis,Sepsis,Hypertensive Crisis,Community-Acquired Pneumonia,1,1,0.8685,71.92,builtin
+biomedclip,polyuria polydipsia weight loss blurred vision fatigue,Type 2 Diabetes Mellitus,Type 2 Diabetes Mellitus,Asthma Exacerbation,Heart Failure,1,1,0.8205,71.87,builtin
+biomedclip,slow heart rate weight gain feeling cold hair loss depression,Hypothyroidism,Hypothyroidism,Gastroesophageal Reflux Disease,Hypertensive Crisis,1,1,0.7104,73.3,builtin
+biomedclip,heartburn acid regurgitation epigastric discomfort chronic cough,Gastroesophageal Reflux Disease,Gastroesophageal Reflux Disease,Hypertensive Crisis,Pulmonary Tuberculosis,1,1,0.7867,52.85,builtin
+biomedclip,fatigue cold intolerance weight gain constipation dry skin bradycardia,Hypothyroidism,Hypothyroidism,Pulmonary Tuberculosis,Acute Stroke,1,1,0.7644,50.01,builtin
+biomedclip,productive cough fever chills pleuritic pain dyspnoea,Community-Acquired Pneumonia,Community-Acquired Pneumonia,Pulmonary Embolism,COVID-19,1,1,0.8957,52.22,builtin
+biomedclip,severe headache blurred vision chest pain elevated blood pressure,Hypertensive Crisis,Hypertensive Crisis,Migraine,COVID-19,1,1,0.8345,50.28,builtin
+biomedclip,severe headache blurred vision chest pain elevated blood pressure,Hypertensive Crisis,Hypertensive Crisis,Migraine,COVID-19,1,1,0.8345,51.77,builtin
+biomedclip,swollen legs breathless lying down fluid retention,Heart Failure,Urinary Tract Infection,Kidney Stone,Pulmonary Tuberculosis,0,0,0.7056,49.97,builtin
+biomedclip,excessive thirst frequent urination tiredness blurred vision,Type 2 Diabetes Mellitus,Migraine,Hypertensive Crisis,Hypothyroidism,0,0,0.6954,50.37,builtin
+biomedclip,chest pressure left arm pain sweating nausea shortness breath,Acute Myocardial Infarction,Acute Myocardial Infarction,Hypertensive Crisis,Migraine,1,1,0.7257,48.35,builtin
+biomedclip,very high blood pressure severe headache vision changes,Hypertensive Crisis,Hypertensive Crisis,Migraine,Meningitis,1,1,0.815,47.27,builtin
+biomedclip,symmetric joint swelling morning stiffness fatigue rheumatoid nodules,Rheumatoid Arthritis,Rheumatoid Arthritis,Anemia,Meningitis,1,1,0.8867,50.0,builtin
+biomedclip,chest pressure left arm pain sweating nausea shortness breath,Acute Myocardial Infarction,Acute Myocardial Infarction,Hypertensive Crisis,Migraine,1,1,0.7257,47.97,builtin
+biomedclip,shortness of breath at night wheezing coughing exercise,Asthma Exacerbation,Asthma Exacerbation,Pulmonary Tuberculosis,Depression,1,1,0.7256,51.35,builtin
+biomedclip,severe flank pain radiating to groin nausea haematuria,Kidney Stone,Kidney Stone,Urinary Tract Infection,Acute Appendicitis,1,1,0.7896,50.84,builtin
+biomedclip,productive cough fever chills pleuritic pain dyspnoea,Community-Acquired Pneumonia,Community-Acquired Pneumonia,Pulmonary Embolism,COVID-19,1,1,0.8957,51.65,builtin
+biomedclip,swollen painful joints stiffness morning fatigue,Rheumatoid Arthritis,Rheumatoid Arthritis,Anemia,COVID-19,1,1,0.7809,52.59,builtin
+biomedclip,sudden dyspnoea pleuritic chest pain haemoptysis tachycardia,Pulmonary Embolism,Pulmonary Embolism,Community-Acquired Pneumonia,Pulmonary Tuberculosis,1,1,0.8807,49.14,builtin
+biomedclip,sadness hopelessness loss of interest sleep problems fatigue,Depression,Depression,Hypertensive Crisis,Kidney Stone,1,1,0.7563,49.76,builtin
+biomedclip,unilateral throbbing headache photophobia nausea visual aura,Migraine,Migraine,Hypertensive Crisis,Meningitis,1,1,0.889,50.73,builtin
+biomedclip,bloating gas diarrhoea constipation cramping,Irritable Bowel Syndrome,Irritable Bowel Syndrome,Urinary Tract Infection,Hypertensive Crisis,1,1,0.6294,50.46,builtin
+biomedclip,fever cough shortness of breath chest pain,Community-Acquired Pneumonia,Hypertensive Crisis,COVID-19,Community-Acquired Pneumonia,0,1,0.7767,48.66,builtin
+biomedclip,abdominal cramps bloating alternating diarrhoea constipation,Irritable Bowel Syndrome,Irritable Bowel Syndrome,Kidney Stone,Anemia,1,1,0.8734,49.65,builtin
+biomedclip,sudden weakness on one side face drooping difficulty speaking,Acute Stroke,Acute Stroke,Migraine,Meningitis,1,1,0.7435,50.65,builtin
+biomedclip,sadness hopelessness loss of interest sleep problems fatigue,Depression,Depression,Hypertensive Crisis,Kidney Stone,1,1,0.7563,48.78,builtin
+biomedclip,very high blood pressure severe headache vision changes,Hypertensive Crisis,Hypertensive Crisis,Migraine,Meningitis,1,1,0.815,51.38,builtin
+biomedclip,heartburn acid regurgitation epigastric discomfort chronic cough,Gastroesophageal Reflux Disease,Gastroesophageal Reflux Disease,Hypertensive Crisis,Pulmonary Tuberculosis,1,1,0.7867,50.91,builtin
+biomedclip,one sided headache light sensitivity sound sensitivity vomiting,Migraine,Migraine,Hypertensive Crisis,Meningitis,1,1,0.7594,50.28,builtin
+biomedclip,fever tachycardia tachypnoea altered mental status infection,Sepsis,Sepsis,Hypertensive Crisis,Community-Acquired Pneumonia,1,1,0.8685,49.95,builtin
+biomedclip,dysuria urinary frequency urgency suprapubic pain cloudy urine,Urinary Tract Infection,Urinary Tract Infection,Kidney Stone,Type 2 Diabetes Mellitus,1,1,0.9128,50.6,builtin
+biomedclip,periumbilical pain right iliac fossa anorexia fever rebound tenderness,Acute Appendicitis,Acute Appendicitis,Urinary Tract Infection,Gastroesophageal Reflux Disease,1,1,0.9069,135.42,builtin
+biomedclip,recurrent palpitations chest tightness dyspnoea diaphoresis fear of dying,Panic Disorder,Panic Disorder,Acute Myocardial Infarction,COVID-19,1,1,0.845,52.3,builtin
+biomedclip,weight loss heat intolerance palpitations tremor anxiety exophthalmos,Hyperthyroidism,Hyperthyroidism,Migraine,Meningitis,1,1,0.8658,52.97,builtin
+biomedclip,dyspnoea exertion orthopnoea ankle oedema fatigue reduced exercise,Heart Failure,Heart Failure,Acute Stroke,Anemia,1,1,0.8031,50.16,builtin
+biomedclip,persistent low mood anhedonia fatigue insomnia poor concentration,Depression,Depression,Panic Disorder,Asthma Exacerbation,1,1,0.7548,52.1,builtin
+biomedclip,chronic cough haemoptysis night sweats weight loss low grade fever,Pulmonary Tuberculosis,Pulmonary Tuberculosis,Hypothyroidism,Asthma Exacerbation,1,1,0.8976,49.48,builtin
+biomedclip,excessive thirst frequent urination tiredness blurred vision,Type 2 Diabetes Mellitus,Migraine,Hypertensive Crisis,Hypothyroidism,0,0,0.6954,52.62,builtin
+biomedclip,severe headache neck rigidity photophobia fever altered consciousness,Meningitis,Meningitis,Migraine,Hypertensive Crisis,1,1,0.8495,47.74,builtin
+biomedclip,fever dry cough anosmia fatigue myalgia,COVID-19,COVID-19,Meningitis,Hypertensive Crisis,1,1,0.8117,49.17,builtin
+biomedclip,crushing chest pain radiating to arm jaw diaphoresis nausea,Acute Myocardial Infarction,Acute Myocardial Infarction,Panic Disorder,COVID-19,1,1,0.9066,47.98,builtin
+biomedclip,sudden severe back pain radiating groin hematuria,Kidney Stone,Kidney Stone,Anemia,Urinary Tract Infection,1,1,0.6508,44.88,builtin
+biomedclip,sudden intense fear chest pain trembling sweating,Panic Disorder,Migraine,Hypertensive Crisis,Pulmonary Tuberculosis,0,0,0.7224,48.92,builtin
